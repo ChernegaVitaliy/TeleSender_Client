@@ -32,21 +32,38 @@ jobs:
           echo "Expected directory:"
           ls -la TMessagesProj_Modules/media/build-logic-settings || true
 
-      - name: Fix Media3 build logic dependency conflict
+      - name: Fix Media3 build logic dependencies
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          path = Path("TMessagesProj_Modules/media/build-logic/build.gradle.kts")
-          content = path.read_text()
+          toml = Path("TMessagesProj_Modules/media/gradle/libs.versions.toml")
+          content = toml.read_text()
 
-          replacements = [
+          replacements = {
+              'androidGradlePlugin = "9.0.1"': 'androidGradlePlugin = "9.5.2"',
+              'kotlinGradlePlugin = "2.2.0"': 'kotlinGradlePlugin = "2.2.10"',
+          }
+
+          for old, new in replacements.items():
+              if old not in content:
+                  raise SystemExit(f"Not found: {old}")
+              content = content.replace(old, new, 1)
+
+          toml.write_text(content)
+
+          print("Media3 AGP and Kotlin versions aligned.")
+
+          build_file = Path("TMessagesProj_Modules/media/build-logic/build.gradle.kts")
+          content = build_file.read_text()
+
+          dependencies = [
               "implementation(libs.android.gradle.plugin)",
               "implementation(libs.android.gradle.api)",
               "implementation(libs.kotlin.gradle.plugin)",
           ]
 
-          for dependency in replacements:
+          for dependency in dependencies:
               if content.count(dependency) != 1:
                   raise SystemExit(f"Expected exactly one occurrence: {dependency}")
 
@@ -57,8 +74,8 @@ jobs:
                   }'''
               )
 
-          path.write_text(content)
-          print("Media3 build logic patched successfully.")
+          build_file.write_text(content)
+          print("Media3 annotations conflict patch applied.")
           PY
 
       - name: Set up JDK 17
