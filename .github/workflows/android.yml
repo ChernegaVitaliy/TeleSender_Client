@@ -21,6 +21,17 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Debug media submodule
+        run: |
+          echo "Submodule status:"
+          git submodule status
+
+          echo "Media directory:"
+          ls -la TMessagesProj_Modules/media || true
+
+          echo "Expected directory:"
+          ls -la TMessagesProj_Modules/media/build-logic-settings || true
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
