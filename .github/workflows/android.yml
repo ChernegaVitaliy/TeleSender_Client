@@ -32,6 +32,35 @@ jobs:
           echo "Expected directory:"
           ls -la TMessagesProj_Modules/media/build-logic-settings || true
 
+      - name: Fix Media3 build logic dependency conflict
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("TMessagesProj_Modules/media/build-logic/build.gradle.kts")
+          content = path.read_text()
+
+          replacements = [
+              "implementation(libs.android.gradle.plugin)",
+              "implementation(libs.android.gradle.api)",
+              "implementation(libs.kotlin.gradle.plugin)",
+          ]
+
+          for dependency in replacements:
+              if content.count(dependency) != 1:
+                  raise SystemExit(f"Expected exactly one occurrence: {dependency}")
+
+              content = content.replace(
+                  dependency,
+                  dependency + ''' {
+                      exclude(group = "org.jetbrains", module = "annotations")
+                  }'''
+              )
+
+          path.write_text(content)
+          print("Media3 build logic patched successfully.")
+          PY
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
